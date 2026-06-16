@@ -1,0 +1,9 @@
+{
+    "cmake.sourceDirectory": "/Users/mbp/Documents/projects/netyark/linux",
+    "dart.flutterRunAdditionalArgs": [
+        "--dart-define-from-file=dart_define.json"
+    ],
+    "dart.flutterTestAdditionalArgs": [
+        "--dart-define-from-file=dart_define.json"
+    ]
+}

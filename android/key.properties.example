@@ -1,0 +1,7 @@
+# Copy this file to key.properties and fill in your values.
+# Never commit key.properties to version control.
+# storeFile path is relative to android/app/ (e.g. ../upload-keystore.jks for android/upload-keystore.jks)
+storePassword=your_keystore_password
+keyPassword=your_key_password
+keyAlias=upload
+storeFile=../upload-keystore.jks
