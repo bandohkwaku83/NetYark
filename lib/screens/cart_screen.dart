@@ -107,45 +107,57 @@ class _CartScreenState extends State<CartScreen> {
                                 ],
                               ),
                             )
-                          : ListView.builder(
-                              itemCount: cartProvider.cartItems.length + 1,
-                              itemBuilder: (context, index) {
-                                if (index == cartProvider.cartItems.length) {
-                                  return _buildSimilarProductsSection(context);
-                                }
-                                final cartItem = cartProvider.cartItems[index];
-                                return Column(
-                                  children: [
-                                    CartItemWidget(
-                                      cartItem: cartItem,
-                                      isSelected: cartProvider.isItemSelected(
-                                        cartItem.product.id,
-                                        cartItem.variant?.id,
-                                      ),
-                                      onSelectionChanged: () {
-                                        context.read<CartProvider>().toggleItemSelection(
+                          : CustomScrollView(
+                              slivers: [
+                                SliverList(
+                                  delegate: SliverChildBuilderDelegate(
+                                    (context, index) {
+                                      final cartItem =
+                                          cartProvider.cartItems[index];
+                                      return Column(
+                                        children: [
+                                          CartItemWidget(
+                                            cartItem: cartItem,
+                                            isSelected:
+                                                cartProvider.isItemSelected(
                                               cartItem.product.id,
                                               cartItem.variant?.id,
-                                            );
-                                      },
-                                      onRemove: () {
-                                        context.read<CartProvider>().removeItem(
-                                              cartItem.product.id,
-                                              cartItem.variant?.id,
-                                            );
-                                      },
-                                      onQuantityChanged: (newQty) {
-                                        context.read<CartProvider>().updateQuantity(
-                                              cartItem.product.id,
-                                              cartItem.variant?.id,
-                                              newQty,
-                                            );
-                                      },
-                                    ),
-                                    kDivider,
-                                  ],
-                                );
-                              },
+                                            ),
+                                            onSelectionChanged: () {
+                                              context
+                                                  .read<CartProvider>()
+                                                  .toggleItemSelection(
+                                                    cartItem.product.id,
+                                                    cartItem.variant?.id,
+                                                  );
+                                            },
+                                            onRemove: () {
+                                              context
+                                                  .read<CartProvider>()
+                                                  .removeItem(
+                                                    cartItem.product.id,
+                                                    cartItem.variant?.id,
+                                                  );
+                                            },
+                                            onQuantityChanged: (newQty) {
+                                              context
+                                                  .read<CartProvider>()
+                                                  .updateQuantity(
+                                                    cartItem.product.id,
+                                                    cartItem.variant?.id,
+                                                    newQty,
+                                                  );
+                                            },
+                                          ),
+                                          kDivider,
+                                        ],
+                                      );
+                                    },
+                                    childCount: cartProvider.cartItems.length,
+                                  ),
+                                ),
+                                ..._buildSimilarProductsSlivers(context),
+                              ],
                             ),
             ),
           ],
@@ -250,43 +262,43 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _buildSimilarProductsSection(BuildContext context) {
+  List<Widget> _buildSimilarProductsSlivers(BuildContext context) {
     final cartProvider = context.watch<CartProvider>();
     final similarProducts = cartProvider.cartItems
         .expand((item) => item.similarProducts)
         .toSet()
         .toList();
-    if (similarProducts.isEmpty) return const SizedBox.shrink();
+    if (similarProducts.isEmpty) return [];
 
     final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'Similar Products',
-          style: theme.textTheme.titleMedium,
-        ),
-        SizedBox(
-          height: screenHeight(context) * 0.4,
-          child: GridView.builder(
-            padding: horizontalPadding(context),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: gridCrossAxisCount(context),
-              mainAxisSpacing: gridMainAxisSpacing(context),
-              crossAxisSpacing: gridCrossAxisSpacing(context),
-              childAspectRatio: gridChildAspectRatio(context),
-            ),
-            itemCount: similarProducts.length,
-            itemBuilder: (context, index) {
-              return ProductCard(
-                product: similarProducts[index],
-                onFavoriteChanged: () {},
-              );
-            },
+    return [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.only(top: sectionSpacing(context)),
+          child: Text(
+            'Similar Products',
+            style: theme.textTheme.titleMedium,
           ),
         ),
-      ],
-    );
+      ),
+      SliverGrid(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: gridCrossAxisCount(context),
+          mainAxisSpacing: gridMainAxisSpacing(context),
+          crossAxisSpacing: gridCrossAxisSpacing(context),
+          childAspectRatio: gridChildAspectRatio(context),
+        ),
+        delegate: SliverChildBuilderDelegate(
+          (context, index) {
+            return ProductCard(
+              product: similarProducts[index],
+              onFavoriteChanged: () {},
+            );
+          },
+          childCount: similarProducts.length,
+        ),
+      ),
+    ];
   }
 }
 

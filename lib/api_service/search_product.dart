@@ -1,24 +1,63 @@
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:netyark/api_service/api_pagination.dart';
 import 'package:netyark/api_service/base_url.dart';
 
 class ProductApiService {
+  Future<List<dynamic>> _fetchAllShopProducts(
+    Map<String, String> queryParameters,
+  ) async {
+    final allProducts = <dynamic>[];
+    var page = 1;
+    var lastPage = 1;
+
+    do {
+      final params = {
+        ...queryParameters,
+        'per_page': ApiLimits.maxPerPage.toString(),
+        'page': page.toString(),
+      };
+
+      final uri = Uri.parse('$baseUrl/guest/shop_products').replace(
+        queryParameters: params,
+      );
+
+      final response = await http.get(
+        uri,
+        headers: {
+          'Content-Type': 'application/json',
+          'X-API-KEY': apiKey,
+        },
+      );
+
+      if (response.statusCode != 200) {
+        throw Exception('Failed to load products: ${response.reasonPhrase}');
+      }
+
+      final jsonData = json.decode(response.body) as Map<String, dynamic>;
+      if (jsonData['status'] != 'success') {
+        throw Exception('Failed to load products: ${jsonData['message']}');
+      }
+
+      allProducts.addAll(extractDataList(jsonData));
+      lastPage = parseLastPage(jsonData, fallback: page);
+      page++;
+    } while (page <= lastPage);
+
+    return allProducts;
+  }
+
   Future<List<dynamic>> searchProducts({
     String searchQuery = "",
     String? categorySlug,
     bool? isFeatured,
     double? minPrice,
     double? maxPrice,
-    int limit = 20,
-    int perPage = 20,
   }) async {
     try {
-      // Build query parameters
-      var queryParameters = {
+      final queryParameters = <String, String>{
         'search': searchQuery,
-        'limit': limit.toString(),
-        'per_page': perPage.toString(),
       };
       if (categorySlug != null) {
         queryParameters['category_slug'] = categorySlug;
@@ -33,29 +72,7 @@ class ProductApiService {
         queryParameters['max_price'] = maxPrice.toString();
       }
 
-      // Construct URL with query parameters
-      final uri = Uri.parse('$baseUrl/guest/shop_products').replace(
-        queryParameters: queryParameters,
-      );
-
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-KEY': apiKey,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body);
-        if (jsonData['status'] == 'success') {
-          return jsonData['data'] ?? [];
-        } else {
-          throw Exception('Failed to load products: ${jsonData['message']}');
-        }
-      } else {
-        throw Exception('Failed to load products: ${response.reasonPhrase}');
-      }
+      return await _fetchAllShopProducts(queryParameters);
     } catch (e) {
       throw Exception('Failed to load products: $e');
     }
@@ -66,13 +83,10 @@ class ProductApiService {
     bool? isFeatured,
     double? minPrice,
     double? maxPrice,
-    int perPage = 20,
   }) async {
     try {
-      // Build query parameters
-      var queryParameters = {
+      final queryParameters = <String, String>{
         'category_slug': categorySlug,
-        'per_page': perPage.toString(),
       };
       if (isFeatured != null) {
         queryParameters['is_featured'] = isFeatured ? 'Yes' : 'No';
@@ -84,31 +98,7 @@ class ProductApiService {
         queryParameters['max_price'] = maxPrice.toString();
       }
 
-      // Construct URL with query parameters
-      final uri = Uri.parse('$baseUrl/guest/shop_products').replace(
-        queryParameters: queryParameters,
-      );
-
-      final response = await http.get(
-        uri,
-        headers: {
-          'Content-Type': 'application/json',
-          'X-API-KEY': apiKey,
-        },
-      );
-
-      if (response.statusCode == 200) {
-        final jsonData = json.decode(response.body);
-        if (jsonData['status'] == 'success') {
-          return jsonData['data'] ?? [];
-        } else {
-          throw Exception(
-              'Failed to load category products: ${jsonData['message']}');
-        }
-      } else {
-        throw Exception(
-            'Failed to load category products: ${response.reasonPhrase}');
-      }
+      return await _fetchAllShopProducts(queryParameters);
     } catch (e) {
       throw Exception('Failed to load category products: $e');
     }
